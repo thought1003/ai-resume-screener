@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RecruitIQ — AI Resume Screener</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #1a1a25;
+    --border: #2a2a3a;
+    --accent: #7c6aff;
+    --accent2: #ff6a6a;
+    --accent3: #6affb8;
+    --text: #e8e8f0;
+    --muted: #6a6a8a;
+    --strong: #7c6aff22;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(124,106,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124,106,255,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 24px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  header {
+    padding: 48px 0 32px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(32px, 5vw, 52px);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    color: var(--text);
+  }
+
+  h1 span {
+    color: var(--accent);
+  }
+
+  .tagline {
+    margin-top: 12px;
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+
+  /* Main layout */
+  .main {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    padding: 32px 0;
+  }
+
+  @media (max-width: 768px) {
+    .main { grid-template-columns: 1fr; }
+  }
+
+  /* Panels */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .panel-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface2);
+  }
+
+  .panel-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+  }
+
+  .panel-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text);
+  }
+
+  .panel-body { padding: 20px; }
+
+  textarea, input[type="file"] {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    line-height: 1.6;
+    padding: 14px;
+    resize: vertical;
+    transition: border-color 0.2s;
+    outline: none;
+  }
+
+  textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(124,106,255,0.1);
+  }
+
+  textarea::placeholder { color: var(--muted); }
+
+  /* Resume upload area */
+  .resume-slots { display: flex; flex-direction: column; gap: 10px; }
+
+  .resume-slot {
+    background: var(--bg);
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    transition: border-color 0.2s, background 0.2s;
+    position: relative;
+  }
+
+  .slot-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--accent);
+    min-width: 22px;
+    margin-top: 2px;
+  }
+
+  .slot-content { flex: 1; }
+
+  .slot-name {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    letter-spacing: 0.08em;
+  }
+
+  .slot-content textarea {
+    min-height: 80px;
+    font-size: 11px;
+  }
+
+  .btn-add-slot {
+    background: transparent;
+    border: 1px dashed var(--border);
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    padding: 12px;
+    border-radius: 8px;
+    width: 100%;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.05em;
+  }
+
+  .btn-add-slot:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(124,106,255,0.05);
+  }
+
+  .btn-remove {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 14px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    transition: color 0.2s;
+    line-height: 1;
+  }
+  .btn-remove:hover { color: var(--accent2); }
+
+  /* Run button */
+  .run-bar {
+    padding: 20px 0;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    border-top: 1px solid var(--border);
+    margin-top: 8px;
+  }
+
+  .btn-run {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 14px 32px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 0 24px rgba(124,106,255,0.3);
+  }
+
+  .btn-run:hover {
+    background: #9580ff;
+    box-shadow: 0 0 32px rgba(124,106,255,0.5);
+    transform: translateY(-1px);
+  }
+
+  .btn-run:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+
+  .run-hint {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+
+  /* Status */
+  .status-bar {
+    font-size: 12px;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+    min-height: 18px;
+    animation: pulse 1.5s infinite;
+  }
+
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* Results */
+  .results-section {
+    padding: 0 0 48px;
+  }
+
+  .results-header {
+    padding: 20px 0 16px;
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+  }
+
+  .candidate-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 16px;
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(16px);
+    animation: cardIn 0.4s ease forwards;
+  }
+
+  @keyframes cardIn {
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .card-top {
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+    flex-wrap: wrap;
+  }
+
+  .rank-badge {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--muted);
+    min-width: 32px;
+  }
+
+  .rank-badge.rank-1 { color: #ffd700; text-shadow: 0 0 12px rgba(255,215,0,0.5); }
+  .rank-badge.rank-2 { color: #c0c0c0; }
+  .rank-badge.rank-3 { color: #cd7f32; }
+
+  .candidate-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    flex: 1;
+  }
+
+  /* Score ring */
+  .score-wrap {
+    position: relative;
+    width: 64px;
+    height: 64px;
+    flex-shrink: 0;
+  }
+
+  .score-svg { transform: rotate(-90deg); }
+
+  .score-bg {
+    fill: none;
+    stroke: var(--border);
+    stroke-width: 4;
+  }
+
+  .score-ring {
+    fill: none;
+    stroke-width: 4;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 1s ease;
+  }
+
+  .score-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .score-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .score-label {
+    font-size: 8px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .fit-badge {
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .fit-strong { background: rgba(106,255,184,0.12); color: var(--accent3); border: 1px solid rgba(106,255,184,0.3); }
+  .fit-moderate { background: rgba(255,206,106,0.12); color: #ffce6a; border: 1px solid rgba(255,206,106,0.3); }
+  .fit-not { background: rgba(255,106,106,0.12); color: var(--accent2); border: 1px solid rgba(255,106,106,0.3); }
+
+  .card-body {
+    padding: 20px 24px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+
+  @media (max-width: 600px) { .card-body { grid-template-columns: 1fr; } }
+
+  .card-section-title {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  .strength-item, .gap-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text);
+    margin-bottom: 7px;
+    line-height: 1.5;
+  }
+
+  .strength-item::before {
+    content: '↑';
+    color: var(--accent3);
+    font-size: 12px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .gap-item::before {
+    content: '↓';
+    color: var(--accent2);
+    font-size: 12px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  /* Error state */
+  .error-msg {
+    background: rgba(255,106,106,0.08);
+    border: 1px solid rgba(255,106,106,0.3);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 12px;
+    color: var(--accent2);
+    margin-top: 12px;
+  }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    padding: 60px 0;
+    color: var(--muted);
+    font-size: 13px;
+    letter-spacing: 0.05em;
+  }
+
+  .empty-icon {
+    font-size: 40px;
+    margin-bottom: 16px;
+    opacity: 0.3;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <header>
+    <div class="logo">RecruitIQ — AI Screening</div>
+    <h1>Resume <span>Screener</span></h1>
+    <p class="tagline">// paste JD + resumes → get ranked candidates with scores & insights</p>
+  </header>
+
+  <div class="main">
+    <!-- JD Panel -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-dot" style="background:#ff6a6a;box-shadow:0 0 8px #ff6a6a"></div>
+        <span class="panel-title">Job Description</span>
+      </div>
+      <div class="panel-body">
+        <textarea id="jdInput" rows="14" placeholder="Paste the full job description here...
+
+Example:
+Role: Data Analyst
+Requirements:
+- 2+ years experience with SQL
+- Python (Pandas, NumPy)
+- Data visualization (Tableau / PowerBI)
+- Strong analytical thinking..."></textarea>
+      </div>
+    </div>
+
+    <!-- Resumes Panel -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-dot" style="background:#6affb8;box-shadow:0 0 8px #6affb8"></div>
+        <span class="panel-title">Candidate Resumes</span>
+      </div>
+      <div class="panel-body">
+        <div class="resume-slots" id="resumeSlots">
+          <!-- slots injected by JS -->
+        </div>
+        <button class="btn-add-slot" onclick="addSlot()" style="margin-top:10px">+ Add Candidate</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Run bar -->
+  <div class="run-bar">
+    <button class="btn-run" id="runBtn" onclick="runScreening()">▶ Run Screening</button>
+    <div>
+      <div class="run-hint">AI-powered resume analysis</div>
+      <div class="status-bar" id="statusBar"></div>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div class="results-section" id="resultsSection">
+    <div class="empty-state" id="emptyState">
+      <div class="empty-icon">◈</div>
+      <div>Results will appear here after screening</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let slotCount = 0;
+
+function addSlot() {
+  slotCount++;
+  const slots = document.getElementById('resumeSlots');
+  const div = document.createElement('div');
+  div.className = 'resume-slot';
+  div.id = `slot-${slotCount}`;
+  div.innerHTML = `
+    <div class="slot-num">#${String(slotCount).padStart(2,'0')}</div>
+    <div class="slot-content">
+      <div class="slot-name">CANDIDATE NAME (optional)</div>
+      <input type="text" id="name-${slotCount}" placeholder="e.g. Priya Sharma"
+        style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;
+        color:var(--text);font-family:'DM Mono',monospace;font-size:11px;padding:8px 10px;margin-bottom:8px;outline:none;">
+      <textarea id="resume-${slotCount}" rows="5" placeholder="Paste resume text here...
+Skills, experience, education, projects..."></textarea>
+    </div>
+    <button class="btn-remove" onclick="removeSlot(${slotCount})" title="Remove">✕</button>
+  `;
+  slots.appendChild(div);
+
+  // focus on name input
+  setTimeout(() => document.getElementById(`name-${slotCount}`).focus(), 50);
+}
+
+function removeSlot(id) {
+  document.getElementById(`slot-${id}`).remove();
+}
+
+async function runScreening() {
+  const jd = document.getElementById('jdInput').value.trim();
+  if (!jd) { alert('Please paste a Job Description first.'); return; }
+
+  // collect resumes
+  const candidates = [];
+  for (let i = 1; i <= slotCount; i++) {
+    const el = document.getElementById(`slot-${i}`);
+    if (!el) continue;
+    const name = document.getElementById(`name-${i}`)?.value.trim() || `Candidate ${i}`;
+    const resume = document.getElementById(`resume-${i}`)?.value.trim();
+    if (resume) candidates.push({ name, resume });
+  }
+
+  if (candidates.length === 0) { alert('Please add at least one candidate resume.'); return; }
+
+  const btn = document.getElementById('runBtn');
+  const status = document.getElementById('statusBar');
+  btn.disabled = true;
+  status.textContent = `Analyzing ${candidates.length} candidate(s)...`;
+
+  const results = [];
+
+  for (let idx = 0; idx < candidates.length; idx++) {
+    const c = candidates[idx];
+    status.textContent = `[ ${idx+1}/${candidates.length} ] Screening ${c.name}...`;
+
+    try {
+      const prompt = `You are an expert technical recruiter. Analyze this resume against the job description and return ONLY a JSON object (no markdown, no extra text).
+
+JOB DESCRIPTION:
+${jd}
+
+CANDIDATE: ${c.name}
+RESUME:
+${c.resume}
+
+Return this exact JSON structure:
+{
+  "score": <integer 0-100>,
+  "recommendation": "<Strong Fit | Moderate Fit | Not Fit>",
+  "strengths": ["<strength 1>", "<strength 2>", "<strength 3>"],
+  "gaps": ["<gap 1>", "<gap 2>", "<gap 3>"],
+  "summary": "<1 sentence overall assessment>"
+}
+
+Scoring guide:
+- 80-100: Strong Fit (meets most requirements, strong relevant experience)
+- 50-79: Moderate Fit (meets some requirements, room to grow)
+- 0-49: Not Fit (significant gaps)
+
+Be specific and honest. Focus on skills, experience, and role fit.`;
+
+      const resp = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "claude-sonnet-4-20250514",
+          max_tokens: 1000,
+          messages: [{ role: "user", content: prompt }]
+        })
+      });
+
+      const data = await resp.json();
+      const text = data.content.map(b => b.text || '').join('').trim();
+      const clean = text.replace(/```json|```/g, '').trim();
+      const parsed = JSON.parse(clean);
+      results.push({ name: c.name, ...parsed });
+
+    } catch (err) {
+      results.push({
+        name: c.name,
+        score: 0,
+        recommendation: 'Error',
+        strengths: ['Could not analyze'],
+        gaps: ['API error occurred'],
+        summary: 'Failed to process this candidate.'
+      });
+    }
+  }
+
+  // Sort by score
+  results.sort((a, b) => b.score - a.score);
+
+  status.textContent = '';
+  btn.disabled = false;
+  renderResults(results);
+}
+
+function scoreColor(score) {
+  if (score >= 80) return '#6affb8';
+  if (score >= 50) return '#ffce6a';
+  return '#ff6a6a';
+}
+
+function fitClass(rec) {
+  if (rec.includes('Strong')) return 'fit-strong';
+  if (rec.includes('Moderate')) return 'fit-moderate';
+  return 'fit-not';
+}
+
+function renderResults(results) {
+  const section = document.getElementById('resultsSection');
+
+  const headerDiv = `<div class="results-header">// Screening Complete — ${results.length} Candidate(s) Ranked</div>`;
+
+  const cards = results.map((r, i) => {
+    const rank = i + 1;
+    const color = scoreColor(r.score);
+    const circumference = 2 * Math.PI * 26;
+    const offset = circumference * (1 - r.score / 100);
+
+    const strengths = (r.strengths || []).slice(0, 3).map(s =>
+      `<div class="strength-item">${s}</div>`).join('');
+    const gaps = (r.gaps || []).slice(0, 3).map(g =>
+      `<div class="gap-item">${g}</div>`).join('');
+
+    return `
+    <div class="candidate-card" style="animation-delay:${i * 0.1}s">
+      <div class="card-top">
+        <div class="rank-badge rank-${rank}">#${rank}</div>
+        <div class="candidate-name">${r.name}</div>
+        <div class="score-wrap">
+          <svg class="score-svg" width="64" height="64" viewBox="0 0 64 64">
+            <circle class="score-bg" cx="32" cy="32" r="26"/>
+            <circle class="score-ring" cx="32" cy="32" r="26"
+              stroke="${color}"
+              stroke-dasharray="${circumference}"
+              stroke-dashoffset="${offset}"/>
+          </svg>
+          <div class="score-text">
+            <div class="score-num" style="color:${color}">${r.score}</div>
+            <div class="score-label">score</div>
+          </div>
+        </div>
+        <div class="fit-badge ${fitClass(r.recommendation)}">${r.recommendation}</div>
+      </div>
+      <div class="card-body">
+        <div>
+          <div class="card-section-title">Key Strengths</div>
+          ${strengths || '<div style="font-size:12px;color:var(--muted)">None identified</div>'}
+        </div>
+        <div>
+          <div class="card-section-title">Key Gaps</div>
+          ${gaps || '<div style="font-size:12px;color:var(--muted)">No major gaps</div>'}
+        </div>
+      </div>
+      ${r.summary ? `<div style="padding:0 24px 16px;font-size:11px;color:var(--muted);font-style:italic;border-top:1px solid var(--border);padding-top:12px">${r.summary}</div>` : ''}
+    </div>`;
+  }).join('');
+
+  section.innerHTML = headerDiv + cards;
+}
+
+// Init with 3 slots
+addSlot(); addSlot(); addSlot();
+</script>
+</body>
+</html>
